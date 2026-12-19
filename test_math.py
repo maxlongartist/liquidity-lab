@@ -4,6 +4,7 @@ from math_v3 import (
     liquidity_for_amounts,
     tick_to_price,
     price_to_tick,
+    range_from_sigma,
 )
 
 
@@ -20,3 +21,19 @@ class PoolMath(unittest.TestCase):
     def test_ticks(self):
         for tick in (-1200, 0, 700):
             self.assertLessEqual(abs(price_to_tick(tick_to_price(tick)) - tick), 1)
+
+    def test_range_minimum_half_width_not_rounded_down(self):
+        # 14 is not a multiple of spacing 10; rounding down would give a
+        # half-width of 10 and break the documented minimum.
+        lower, upper = range_from_sigma(1000, 10, 0.0, min_half_ticks=14)
+        self.assertGreaterEqual((upper - lower) / 2, 14)
+        self.assertEqual(lower, 980)
+        self.assertEqual(upper, 1020)
+
+    def test_range_half_width_aligns_to_spacing(self):
+        for sigma, spacing, minimum in ((0.0, 5, 12), (0.08, 10, 0), (0.3, 1, 7)):
+            lower, upper = range_from_sigma(500, spacing, sigma, min_half_ticks=minimum or None)
+            self.assertEqual((upper - lower) % (2 * spacing), 0)
+            self.assertGreaterEqual((upper - lower) / 2, max(spacing, minimum))
+            self.assertLessEqual(lower, 500)
+            self.assertGreaterEqual(upper, 500)

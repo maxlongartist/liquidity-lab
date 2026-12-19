@@ -78,11 +78,15 @@ def range_from_sigma(
     mult: float = 2.0,
     min_half_ticks: int | None = None,
 ) -> tuple[int, int]:
-    """Half-width = mult * sigma in ticks (1 tick ~= 0.01%), snapped to spacing."""
+    """Half-width = mult * sigma in ticks (1 tick ~= 0.01%), snapped to spacing.
+
+    The half-width is rounded up to a whole number of spacing steps so that
+    min_half_ticks and the rounded width are never smaller than requested.
+    """
     half = max(int(round(mult * sigma / math.log(TICK_BASE))), spacing)
     if min_half_ticks:
         half = max(half, min_half_ticks)
-    half = round(half / spacing) * spacing
+    half = math.ceil(half / spacing) * spacing
     lower = tick_current - half
     upper = tick_current + half
     return snap_tick(lower, spacing), snap_tick(upper, spacing)
