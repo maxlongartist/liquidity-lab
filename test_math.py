@@ -2,9 +2,11 @@ import unittest
 from math_v3 import (
     amounts_for_liquidity,
     liquidity_for_amounts,
-    tick_to_price,
     price_to_tick,
     range_from_sigma,
+    sigma_from_closes,
+    snap_tick,
+    tick_to_price,
 )
 
 
@@ -37,3 +39,20 @@ class PoolMath(unittest.TestCase):
             self.assertGreaterEqual((upper - lower) / 2, max(spacing, minimum))
             self.assertLessEqual(lower, 500)
             self.assertGreaterEqual(upper, 500)
+
+
+    def test_non_finite_or_invalid_inputs_raise(self):
+        for bad_sigma in (float("nan"), float("inf"), -0.1):
+            with self.assertRaises(ValueError):
+                range_from_sigma(1000, 10, bad_sigma)
+        for bad_mult in (float("nan"), float("inf"), -1.0):
+            with self.assertRaises(ValueError):
+                range_from_sigma(1000, 10, 0.1, mult=bad_mult)
+        for bad_spacing in (0, -5):
+            with self.assertRaises(ValueError):
+                range_from_sigma(1000, bad_spacing, 0.1)
+            with self.assertRaises(ValueError):
+                snap_tick(1000, bad_spacing)
+        for bad_closes in ([1.0, float("nan"), 2.0], [1.0, float("inf"), 2.0]):
+            with self.assertRaises(ValueError):
+                sigma_from_closes(bad_closes)

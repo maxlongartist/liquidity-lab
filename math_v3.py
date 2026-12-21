@@ -68,6 +68,8 @@ def liquidity_for_amounts(
 
 # ---- ranges ----
 def snap_tick(tick: int, spacing: int) -> int:
+    if spacing <= 0:
+        raise ValueError("spacing must be positive")
     return round(tick / spacing) * spacing
 
 
@@ -83,6 +85,12 @@ def range_from_sigma(
     The half-width is rounded up to a whole number of spacing steps so that
     min_half_ticks and the rounded width are never smaller than requested.
     """
+    if spacing <= 0:
+        raise ValueError("spacing must be positive")
+    if not math.isfinite(sigma) or sigma < 0:
+        raise ValueError("sigma must be finite and non-negative")
+    if not math.isfinite(mult) or mult < 0:
+        raise ValueError("mult must be finite and non-negative")
     half = max(int(round(mult * sigma / math.log(TICK_BASE))), spacing)
     if min_half_ticks:
         half = max(half, min_half_ticks)
@@ -109,6 +117,8 @@ def sigma_from_closes(closes: list[float]) -> float:
     """Std of log returns (per-candle). Returns 0 for <3 closes."""
     if len(closes) < 3:
         return 0.0
+    if not all(math.isfinite(c) for c in closes):
+        raise ValueError("closes must be finite")
     rets = [
         math.log(closes[i] / closes[i - 1])
         for i in range(1, len(closes))
