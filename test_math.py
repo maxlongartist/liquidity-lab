@@ -56,3 +56,17 @@ class PoolMath(unittest.TestCase):
         for bad_closes in ([1.0, float("nan"), 2.0], [1.0, float("inf"), 2.0]):
             with self.assertRaises(ValueError):
                 sigma_from_closes(bad_closes)
+
+    def test_sigma_rejects_invalid_closes_even_for_short_histories(self):
+        self.assertEqual(sigma_from_closes([100.0, 101.0]), 0.0)
+        self.assertEqual(sigma_from_closes([100.0, 100.0, 100.0]), 0.0)
+        for bad_closes in (
+            [float("nan"), 1.0],
+            [1.0, float("inf")],
+            [1.0, 0.0, 2.0],
+            [1.0, -1.0, 2.0],
+            ["1", 2.0, 3.0],
+            [True, 2.0, 3.0],
+        ):
+            with self.subTest(bad_closes=bad_closes), self.assertRaises(ValueError):
+                sigma_from_closes(bad_closes)

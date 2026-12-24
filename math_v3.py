@@ -115,17 +115,17 @@ def drift_pct(tick_now: int, tick_mid: int) -> float:
 # ---- volatility from klines ----
 def sigma_from_closes(closes: list[float]) -> float:
     """Std of log returns (per-candle). Returns 0 for <3 closes."""
+    if not all(
+        isinstance(c, (int, float))
+        and not isinstance(c, bool)
+        and math.isfinite(c)
+        and c > 0
+        for c in closes
+    ):
+        raise ValueError("closes must be finite positive numbers")
     if len(closes) < 3:
         return 0.0
-    if not all(math.isfinite(c) for c in closes):
-        raise ValueError("closes must be finite")
-    rets = [
-        math.log(closes[i] / closes[i - 1])
-        for i in range(1, len(closes))
-        if closes[i - 1] > 0 and closes[i] > 0
-    ]
-    if len(rets) < 2:
-        return 0.0
+    rets = [math.log(closes[i] / closes[i - 1]) for i in range(1, len(closes))]
     mu = sum(rets) / len(rets)
     return math.sqrt(sum((r - mu) ** 2 for r in rets) / (len(rets) - 1))
 
