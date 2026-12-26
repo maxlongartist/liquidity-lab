@@ -20,6 +20,32 @@ class PoolMath(unittest.TestCase):
         self.assertEqual(amounts_for_liquidity(0.5, 1, 2, 100)[1], 0)
         self.assertEqual(amounts_for_liquidity(3, 1, 2, 100)[0], 0)
 
+    def test_pool_math_rejects_invalid_values(self):
+        for args in (
+            (float("nan"), 1, 2, 100),
+            (1, 0, 2, 100),
+            (1, 1, float("inf"), 100),
+            (1, 1, 2, -1),
+            (1, 1, 2, float("nan")),
+            (1, 1, 2, True),
+            (True, 1, 2, 100),
+            (1, False, 2, 100),
+        ):
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                amounts_for_liquidity(*args)
+        for args in (
+            (1, 1, 2, -1, 10),
+            (1, 1, 2, float("nan"), 10),
+            (1, 1, 2, 10, float("inf")),
+            (0, 1, 2, 10, 10),
+            (1, 1, 2, True, 10),
+            (1, 1, 2, 10, False),
+        ):
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                liquidity_for_amounts(*args)
+        self.assertEqual(amounts_for_liquidity(1, 1, 2, 0), (0.0, 0.0))
+        self.assertEqual(liquidity_for_amounts(1, 1, 2, 0, 0), 0.0)
+
     def test_ticks(self):
         for tick in (-1200, 0, 700):
             self.assertLessEqual(abs(price_to_tick(tick_to_price(tick)) - tick), 1)

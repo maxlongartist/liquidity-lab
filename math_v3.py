@@ -39,9 +39,35 @@ def human_price(raw_price: float, dec0: int, dec1: int) -> float:
 
 
 # ---- liquidity amounts (float; raw units) ----
+def _positive_price(value: float, name: str) -> float:
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, (int, float))
+        or not math.isfinite(value)
+        or value <= 0
+    ):
+        raise ValueError(f"{name} must be a finite positive number")
+    return float(value)
+
+
+def _non_negative(value: float, name: str) -> float:
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, (int, float))
+        or not math.isfinite(value)
+        or value < 0
+    ):
+        raise ValueError(f"{name} must be a finite non-negative number")
+    return float(value)
+
+
 def amounts_for_liquidity(
     sqrt_p: float, sqrt_a: float, sqrt_b: float, L: float
 ) -> tuple[float, float]:
+    sqrt_p = _positive_price(sqrt_p, "sqrt_p")
+    sqrt_a = _positive_price(sqrt_a, "sqrt_a")
+    sqrt_b = _positive_price(sqrt_b, "sqrt_b")
+    L = _non_negative(L, "L")
     lo, hi = (sqrt_a, sqrt_b) if sqrt_a < sqrt_b else (sqrt_b, sqrt_a)
     if sqrt_p <= lo:
         return L * (hi - lo) / (hi * lo), 0.0
@@ -56,6 +82,11 @@ def liquidity_for_amounts(
     sqrt_p: float, sqrt_a: float, sqrt_b: float, amount0: float, amount1: float
 ) -> float:
     """Max L fundable by given amounts at current price (same as NFP mint math)."""
+    sqrt_p = _positive_price(sqrt_p, "sqrt_p")
+    sqrt_a = _positive_price(sqrt_a, "sqrt_a")
+    sqrt_b = _positive_price(sqrt_b, "sqrt_b")
+    amount0 = _non_negative(amount0, "amount0")
+    amount1 = _non_negative(amount1, "amount1")
     lo, hi = (sqrt_a, sqrt_b) if sqrt_a < sqrt_b else (sqrt_b, sqrt_a)
     if sqrt_p <= lo:
         return amount0 * (hi * lo) / (hi - lo) if hi != lo else 0.0
